@@ -44,7 +44,9 @@ public final class Store {
             if (hint == null || hint.isEmpty()
                 || o.optString("sender").toLowerCase().contains(hint.toLowerCase())) return o;
         }
-        return null;
+        // Sender IDs are often numeric short codes, so a brand hint rarely
+        // matches. The human sees the sender and decides; hint only ranks.
+        return a.length() > 0 ? a.optJSONObject(a.length() - 1) : null;
     }
     public void clearSeen() {
         SharedPreferences.Editor e = p.edit();
