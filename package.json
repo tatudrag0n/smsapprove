@@ -1,10 +1,10 @@
 {
-  "name": "otponly",
+  "name": "smsapprove",
   "version": "0.1.0",
   "description": "Consent-first SMS verification codes for AI agents. On-device extraction, human approval, end-to-end encrypted relay, nothing stored.",
   "type": "module",
   "license": "MIT",
-  "bin": { "otponly-mcp": "mcp/server.mjs" },
+  "bin": { "smsapprove-mcp": "mcp/server.mjs" },
   "scripts": { "test": "node --test test/*.test.mjs", "mcp": "node mcp/server.mjs" },
   "engines": { "node": ">=20" }
 }
