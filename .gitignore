@@ -1,0 +1,11 @@
+node_modules/
+signing/
+*.apk
+.gradle/
+build/
+app/build/
+.dev.vars
+wrangler.toml
+!relay/wrangler.example.toml
+android/local.properties
+.secrets/

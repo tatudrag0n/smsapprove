@@ -1,0 +1,64 @@
+
+package app.otponly;
+import android.content.*;
+import org.json.*;
+/** Config + short-lived extracted codes (15 min). Bodies are never stored. */
+public final class Store {
+    private final SharedPreferences p;
+    public Store(Context c) { p = c.getSharedPreferences("otponly", Context.MODE_PRIVATE); }
+    public String relay() { return p.getString("relay", ""); }
+    public String deviceToken() { return p.getString("deviceToken", ""); }
+    public String pairingKey() { return p.getString("pairingKey", ""); }
+    public boolean configured() { return !relay().isEmpty() && !deviceToken().isEmpty() && !pairingKey().isEmpty(); }
+    public void saveConfig(String relay, String token, String key) {
+        p.edit().putString("relay", relay.replaceAll("/+$", ""))
+                .putString("deviceToken", token.trim())
+                .putString("pairingKey", key.trim()).apply();
+    }
+    public synchronized void addCode(String code, String sender) {
+        try {
+            JSONArray a = codes();
+            JSONObject o = new JSONObject();
+            o.put("code", code); o.put("sender", sender); o.put("at", System.currentTimeMillis());
+            a.put(o);
+            while (a.length() > 5) a.remove(0);
+            p.edit().putString("codes", a.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+    public synchronized JSONArray codes() {
+        try {
+            JSONArray a = new JSONArray(p.getString("codes", "[]"));
+            JSONArray fresh = new JSONArray();
+            long cutoff = System.currentTimeMillis() - 15 * 60_000L;
+            for (int i = 0; i < a.length(); i++)
+                if (a.getJSONObject(i).getLong("at") > cutoff) fresh.put(a.getJSONObject(i));
+            return fresh;
+        } catch (Exception e) { return new JSONArray(); }
+    }
+    /** Latest code whose sender contains hint (empty hint = any), or null. */
+    public JSONObject find(String hint) {
+        JSONArray a = codes();
+        for (int i = a.length() - 1; i >= 0; i--) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            if (hint == null || hint.isEmpty()
+                || o.optString("sender").toLowerCase().contains(hint.toLowerCase())) return o;
+        }
+        return null;
+    }
+    public void clearSeen() {
+        SharedPreferences.Editor e = p.edit();
+        for (String k : p.getAll().keySet()) if (k.startsWith("seen:")) e.remove(k);
+        e.apply();
+    }
+    public boolean seenRequest(String id) { return p.getBoolean("seen:" + id, false); }
+    public void markSeen(String id) { p.edit().putBoolean("seen:" + id, true).apply(); }
+    public void audit(String line) {
+        String log = p.getString("audit", "");
+        String[] lines = (line + "\n" + log).split("\n");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < Math.min(lines.length, 50); i++) sb.append(lines[i]).append("\n");
+        p.edit().putString("audit", sb.toString()).apply();
+    }
+    public String auditLog() { return p.getString("audit", ""); }
+}
