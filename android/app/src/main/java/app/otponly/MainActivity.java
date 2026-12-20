@@ -21,6 +21,18 @@ public class MainActivity extends Activity {
         title.setText("otponly\nエージェントが認証コードを要求したら通知で許可/拒否します。\n本文は端末外に出ません。");
         title.setTextSize(16);
         root.addView(title);
+        EditText paste = field(root, "ペアリング文字列を貼り付け (otponly://pair?...)", "");
+        paste.setOnFocusChangeListener((v, has) -> {
+            if (!has) return;
+            try {
+                android.net.Uri u = android.net.Uri.parse(paste.getText().toString().trim());
+                if ("pair".equals(u.getHost())) {
+                    store.saveConfig(u.getQueryParameter("relay"),
+                        u.getQueryParameter("device_token"), u.getQueryParameter("pairing_key"));
+                    recreate();
+                }
+            } catch (Exception ignored) {}
+        });
         EditText relay = field(root, "Relay URL (https://...)", store.relay());
         EditText token = field(root, "Device token", store.deviceToken());
         EditText key = field(root, "Pairing key (base64url, 32 bytes)", store.pairingKey());
