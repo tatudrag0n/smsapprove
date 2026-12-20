@@ -1,0 +1,75 @@
+# otponly
+
+**SMS verification codes for your AI agent — with consent, and nothing else.**
+
+Your agent asks. Your phone shows what is being asked and why. You tap
+**Allow**. Only the extracted code leaves the phone, end-to-end encrypted,
+through a relay you host yourself. The SMS body never leaves the device,
+the relay never sees plaintext, and nothing is stored after one reveal.
+
+```
+agent ──MCP──▶ otponly-mcp ──▶ relay (your Cloudflare Worker, ciphertext only)
+                                  ▲  ▲
+                     request      │  │  approved ciphertext
+                                  ▼  │
+                              Android app ──▶ you tap Allow
+```
+
+## Why not just forward all SMS to a webhook?
+
+Because that is how SMS-stealing malware behaves, and because an SMS inbox
+contains bank alerts and password-reset codes. Existing forwarders
+(android_income_sms_gateway_webhook, android-sms-gateway, Holocron) move
+every message. PocketOTP proved the MCP shape but its relay is closed
+source, account-based, and stores codes in plaintext for 15 minutes.
+
+otponly inverts the flow:
+
+| | forwarders | PocketOTP | otponly |
+|---|---|---|---|
+| What leaves the phone | every SMS body | extracted codes, automatically | extracted code, **only after you approve that request** |
+| Relay | yours / none | hosted, closed source | **yours, fully open source** |
+| Relay sees | plaintext | plaintext (15 min) | **ciphertext only (AES-256-GCM)** |
+| Account | no | email + plan limits | **none** |
+| Reveal | stored | stored 15 min | **one-time, then deleted** |
+| Bank/payment SMS | forwarded | blocklisted | blocklisted on-device, never extracted |
+
+## Security model in one paragraph
+
+Approval happens **outside the model's context**: there is no MCP tool that
+approves, so a prompt-injected agent cannot grant itself access. Extraction
+happens on-device; financial keywords block extraction entirely. Requests
+expire in ≤5 minutes, fulfilled payloads in ≤60 seconds, and a payload is
+deleted on first read. The pairing key exists only on the phone and in the
+MCP server. See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — including the
+honest residual risk: once a code enters a hosted model's context, that
+provider may log it. **Do not use this for banking 2FA.**
+
+## Status
+
+v0.1 MVP: relay + MCP server + Android app (sideload APK; Google Play
+restricts `RECEIVE_SMS` to default SMS handlers, so Play distribution is
+out of scope by design).
+
+## Quick start
+
+1. Deploy the relay: `cd relay && cp wrangler.example.toml wrangler.toml`,
+   set `AGENT_TOKEN` / `DEVICE_TOKEN` secrets, `wrangler deploy`.
+2. Generate a pairing key: `node -e "import('./src/crypto.mjs').then(m=>console.log(m.generatePairingKey()))"`
+3. Install the Android app, enter relay URL + device token + pairing key,
+   grant SMS + notification permission.
+4. Point your MCP client at `mcp/server.mjs` with env
+   `OTPONLY_RELAY`, `OTPONLY_AGENT_TOKEN`, `OTPONLY_PAIRING_KEY`.
+5. Agent calls `sms_wait_for_code({purpose: "Hark login"})`; you tap Allow.
+
+## 日本語
+
+AIエージェントにSMS認証コードを渡すための、同意ファーストなOSS。
+エージェントが要求し、スマホに「何のために・どの送信元か」が表示され、
+本人が許可したときだけ、端末内で抽出されたコードがE2E暗号化されて
+自分のリレー経由で渡る。本文は端末外に出ない。銀行系SMSは抽出自体を
+ブロックする。リレーも含め全てOSS・アカウント不要。
+
+## License
+
+MIT
