@@ -1,6 +1,7 @@
 
 package app.otponly;
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.*;
 public class MainActivity extends Activity {
@@ -49,6 +50,12 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{
                 "android.permission.RECEIVE_SMS", "android.permission.POST_NOTIFICATIONS"}, 1);
             PollService.kick(this);
+            try {
+                android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+                if (!pm.isIgnoringBatteryOptimizations(getPackageName()))
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        android.net.Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {}
             status.setText("保存しました。待機中です。");
         });
         ScrollView scroll = new ScrollView(this);
