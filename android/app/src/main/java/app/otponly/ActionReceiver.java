@@ -7,13 +7,20 @@ public class ActionReceiver extends BroadcastReceiver {
         String id = intent.getStringExtra("id");
         String action = intent.getAction();
         Notify.cancel(c, id);
+        PendingResult pending = goAsync();
         new Thread(() -> {
             Store store = new Store(c);
             RelayClient relay = new RelayClient(store);
             try {
                 if ("ALLOW".equals(action)) {
                     JSONObject found = store.find(intent.getStringExtra("hint"));
-                    if (found == null) { relay.deny(id); return; }
+                    if (found == null) {
+                        // Code has not arrived yet. Keep the request pending;
+                        // SmsReceiver clears seen flags and re-notifies.
+                        store.clearSeen();
+                        store.audit(System.currentTimeMillis() + " ALLOW-BEFORE-CODE " + id.substring(0, 8));
+                        return;
+                    }
                     JSONObject plain = new JSONObject();
                     plain.put("code", found.getString("code"));
                     plain.put("sender", found.getString("sender"));
@@ -26,7 +33,7 @@ public class ActionReceiver extends BroadcastReceiver {
                 }
             } catch (Exception e) {
                 store.audit(System.currentTimeMillis() + " ERROR " + e.getMessage());
-            }
+            } finally { pending.finish(); }
         }).start();
     }
 }
