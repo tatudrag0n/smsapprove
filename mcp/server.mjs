@@ -3,9 +3,9 @@
 import readline from "node:readline";
 import { decryptJson } from "../src/crypto.mjs";
 
-const RELAY = (process.env.OTPONLY_RELAY || "").replace(/\/$/, "");
-const TOKEN = process.env.OTPONLY_AGENT_TOKEN || "";
-const KEY = process.env.OTPONLY_PAIRING_KEY || "";
+const RELAY = ((process.env.SMSAPPROVE_RELAY || process.env.OTPONLY_RELAY) || "").replace(/\/$/, "");
+const TOKEN = (process.env.SMSAPPROVE_AGENT_TOKEN || process.env.OTPONLY_AGENT_TOKEN) || "";
+const KEY = (process.env.SMSAPPROVE_PAIRING_KEY || process.env.OTPONLY_PAIRING_KEY) || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(path, init = {}) {
@@ -60,7 +60,7 @@ rl.on("line", async (line) => {
   try {
     if (msg.method === "initialize")
       reply({ protocolVersion: "2024-11-05", capabilities: { tools: {} },
-              serverInfo: { name: "otponly", version: "0.1.0" } });
+              serverInfo: { name: "smsapprove", version: "0.1.0" } });
     else if (msg.method === "tools/list") reply({ tools: TOOLS });
     else if (msg.method === "tools/call") {
       const { name, arguments: args = {} } = msg.params;
