@@ -13,7 +13,7 @@ OUT=build; rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/dex"
 sed 's|<manifest |<manifest package="app.otponly" |' app/src/main/AndroidManifest.xml > "$OUT/AndroidManifest.xml"
 aapt2 link -I "$SDK_JAR" --manifest "$OUT/AndroidManifest.xml" \
   --min-sdk-version 26 --target-sdk-version 36 \
-  --version-code 3 --version-name 0.1.2 -o "$OUT/base.apk"
+  --version-code 4 --version-name 0.1.3 -o "$OUT/base.apk"
 javac --release 17 -classpath "$SDK_JAR" -encoding UTF-8 -d "$OUT/classes" \
   $(find app/src/main/java -name '*.java')
 d8 --release --min-api 26 --lib "$SDK_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
@@ -26,6 +26,6 @@ PY
 zipalign -f 4 "$OUT/unaligned.apk" "$OUT/aligned.apk"
 apksigner sign --ks "$KEYSTORE" --ks-key-alias otponly \
   --ks-pass "file:$PWD/../signing/password.txt" \
-  --out "$OUT/otponly-0.1.2.apk" "$OUT/aligned.apk"
-apksigner verify --print-certs "$OUT/otponly-0.1.2.apk" | head -3
-ls -l "$OUT/otponly-0.1.2.apk"
+  --out "$OUT/smsapprove-0.1.3.apk" "$OUT/aligned.apk"
+apksigner verify --print-certs "$OUT/smsapprove-0.1.3.apk" | head -3
+ls -l "$OUT/smsapprove-0.1.3.apk"
