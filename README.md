@@ -1,4 +1,4 @@
-# otponly
+# smsapprove
 
 **SMS verification codes for your AI agent — with consent, and nothing else.**
 
@@ -8,7 +8,7 @@ through a relay you host yourself. The SMS body never leaves the device,
 the relay never sees plaintext, and nothing is stored after one reveal.
 
 ```
-agent ──MCP──▶ otponly-mcp ──▶ relay (your Cloudflare Worker, ciphertext only)
+agent ──MCP──▶ smsapprove-mcp ──▶ relay (your Cloudflare Worker, ciphertext only)
                                   ▲  ▲
                      request      │  │  approved ciphertext
                                   ▼  │
@@ -23,9 +23,9 @@ contains bank alerts and password-reset codes. Existing forwarders
 every message. PocketOTP proved the MCP shape but its relay is closed
 source, account-based, and stores codes in plaintext for 15 minutes.
 
-otponly inverts the flow:
+smsapprove inverts the flow:
 
-| | forwarders | PocketOTP | otponly |
+| | forwarders | PocketOTP | smsapprove |
 |---|---|---|---|
 | What leaves the phone | every SMS body | extracted codes, automatically | extracted code, **only after you approve that request** |
 | Relay | yours / none | hosted, closed source | **yours, fully open source** |
