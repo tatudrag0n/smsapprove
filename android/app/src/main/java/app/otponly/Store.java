@@ -11,7 +11,11 @@ public final class Store {
     public String pairingKey() { return p.getString("pairingKey", ""); }
     public boolean configured() { return !relay().isEmpty() && !deviceToken().isEmpty() && !pairingKey().isEmpty(); }
     public void saveConfig(String relay, String token, String key) {
-        p.edit().putString("relay", relay.replaceAll("/+$", ""))
+        // Strip trailing slashes by hand: relay can arrive via deep link, and
+        // a regex like "/+$" backtracks quadratically on long slash runs.
+        int end = relay.length();
+        while (end > 0 && relay.charAt(end - 1) == '/') end--;
+        p.edit().putString("relay", relay.substring(0, end))
                 .putString("deviceToken", token.trim())
                 .putString("pairingKey", key.trim()).apply();
     }
