@@ -15,7 +15,7 @@ public class PollService extends Service {
         Notify.ensureChannel(this);
         Notification n = new Notification.Builder(this, Notify.CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("otponly 待機中")
+            .setContentTitle("smsapprove 待機中")
             .setContentText("エージェントの要求を待っています").build();
         startForeground(1, n);
         if (!running) { running = true; new Thread(this::loop).start(); }
@@ -36,9 +36,10 @@ public class PollService extends Service {
                         // Only bother the human when a matching code exists or
                         // may still arrive: notify now, Allow re-checks.
                         store.markSeen(id);
-                        Notify.approval(this, id, r.optString("purpose", "verification code"),
-                            r.optString("sender_hint", ""),
-                            found != null ? found.optString("sender") : "(到着待ち)");
+                        String purpose = r.optString("purpose", "verification code");
+                        String hint = r.optString("sender_hint", "");
+                        String sender = found != null ? found.optString("sender") : "(到着待ち)";
+                        Notify.approval(this, id, purpose, hint, sender);
                     }
                 }
             } catch (Exception ignored) {}

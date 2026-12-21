@@ -59,7 +59,7 @@ out of scope by design).
 3. Install the Android app, enter relay URL + device token + pairing key,
    grant SMS + notification permission.
 4. Point your MCP client at `mcp/server.mjs` with env
-   `OTPONLY_RELAY`, `OTPONLY_AGENT_TOKEN`, `OTPONLY_PAIRING_KEY`.
+   `SMSAPPROVE_RELAY`, `SMSAPPROVE_AGENT_TOKEN`, `SMSAPPROVE_PAIRING_KEY`.
 5. Agent calls `sms_wait_for_code({purpose: "Hark login"})`; you tap Allow.
 
 ## 日本語

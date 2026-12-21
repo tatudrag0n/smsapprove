@@ -8,12 +8,16 @@ public class ActionReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         Notify.cancel(c, id);
         PendingResult pending = goAsync();
+        act(c, id, action, intent.getStringExtra("hint"), pending::finish);
+    }
+    /** Shared by notification actions and the overlay card. */
+    public static void act(Context c, String id, String action, String hint, Runnable done) {
         new Thread(() -> {
             Store store = new Store(c);
             RelayClient relay = new RelayClient(store);
             try {
                 if ("ALLOW".equals(action)) {
-                    JSONObject found = store.find(intent.getStringExtra("hint"));
+                    JSONObject found = store.find(hint);
                     if (found == null) {
                         // Code has not arrived yet. Keep the request pending;
                         // SmsReceiver clears seen flags and re-notifies.
@@ -33,7 +37,7 @@ public class ActionReceiver extends BroadcastReceiver {
                 }
             } catch (Exception e) {
                 store.audit(System.currentTimeMillis() + " ERROR " + e.getMessage());
-            } finally { pending.finish(); }
+            } finally { if (done != null) done.run(); }
         }).start();
     }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MCP stdio server. Env: OTPONLY_RELAY, OTPONLY_AGENT_TOKEN, OTPONLY_PAIRING_KEY
+// MCP stdio server. Env: SMSAPPROVE_RELAY, SMSAPPROVE_AGENT_TOKEN, SMSAPPROVE_PAIRING_KEY (OTPONLY_* still accepted)
 import readline from "node:readline";
 import { decryptJson } from "../src/crypto.mjs";
 
@@ -19,7 +19,7 @@ async function api(path, init = {}) {
 }
 
 async function waitForCode({ purpose, sender_hint, timeout_s = 120 }) {
-  if (!RELAY || !TOKEN || !KEY) throw new Error("OTPONLY_RELAY / OTPONLY_AGENT_TOKEN / OTPONLY_PAIRING_KEY not set");
+  if (!RELAY || !TOKEN || !KEY) throw new Error("SMSAPPROVE_RELAY / SMSAPPROVE_AGENT_TOKEN / SMSAPPROVE_PAIRING_KEY not set");
   const timeout = Math.min(Math.max(Number(timeout_s) || 120, 15), 300);
   const { id } = await api("/v1/requests", {
     method: "POST",

@@ -19,10 +19,10 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = 48; root.setPadding(pad, pad, pad, pad);
         TextView title = new TextView(this);
-        title.setText("otponly\nエージェントが認証コードを要求したら通知で許可/拒否します。\n本文は端末外に出ません。");
+        title.setText("smsapprove\nエージェントが認証コードを要求したら通知で許可/拒否します。\n本文は端末外に出ません。");
         title.setTextSize(16);
         root.addView(title);
-        EditText paste = field(root, "ペアリング文字列を貼り付け (otponly://pair?...)", "");
+        EditText paste = field(root, "ペアリング文字列を貼り付け (smsapprove://pair?...)", "");
         paste.setOnFocusChangeListener((v, has) -> {
             if (!has) return;
             try {
