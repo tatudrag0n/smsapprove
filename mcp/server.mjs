@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // MCP stdio server. Env: SMSAPPROVE_RELAY, SMSAPPROVE_AGENT_TOKEN, SMSAPPROVE_PAIRING_KEY (OTPONLY_* still accepted)
 import readline from "node:readline";
+import { pathToFileURL } from "node:url";
 import { decryptJson } from "../src/crypto.mjs";
 
 const RELAY = ((process.env.SMSAPPROVE_RELAY || process.env.OTPONLY_RELAY) || "").replace(/\/$/, "");
@@ -39,19 +40,23 @@ async function waitForCode({ purpose, sender_hint, timeout_s = 120 }) {
   return { status: "timeout", warnings: ["no_approval_within_timeout"] };
 }
 
-const TOOLS = [
+export const TOOLS = [
   { name: "sms_wait_for_code",
     description: "Ask the user's phone for an SMS verification code. The user approves on the phone; the SMS body never leaves it. Returns {status: approved|denied|timeout, code?}.",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: { type: "object", properties: {
       purpose: { type: "string", description: "Shown on the phone, e.g. 'Hark login'" },
       sender_hint: { type: "string", description: "Expected sender/brand substring" },
       timeout_s: { type: "number" } }, required: ["purpose"] } },
   { name: "sms_status",
     description: "Check relay reachability. Never returns message content.",
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     inputSchema: { type: "object", properties: {} } },
 ];
 
-const rl = readline.createInterface({ input: process.stdin });
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const rl = isMain ? readline.createInterface({ input: process.stdin }) : null;
+if (rl)
 rl.on("line", async (line) => {
   let msg; try { msg = JSON.parse(line); } catch { return; }
   const reply = (result) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result }) + "\n");
