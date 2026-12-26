@@ -62,6 +62,20 @@ out of scope by design).
    `SMSAPPROVE_RELAY`, `SMSAPPROVE_AGENT_TOKEN`, `SMSAPPROVE_PAIRING_KEY`.
 5. Agent calls `sms_wait_for_code({purpose: "Hark login"})`; you tap Allow.
 
+## Android foreground service type
+
+The polling service runs as a `specialUse` foreground service (subtype
+declared in the manifest), not `dataSync`. No standard FGS type describes
+waiting for a user-consented approval request that expires within a short
+TTL, and Android 15+ caps `dataSync` at 6 hours per 24 hours in the
+background and forbids starting it from `BOOT_COMPLETED` — in practice the
+poller silently died hours after launch. `specialUse` has no such cap.
+The app also needs a battery-optimization exemption (it prompts on first
+save); without it, Doze/OEM power management can still kill polling. The
+resident notification and the main screen show the last successful poll
+and the most recent error, so a dead connection is visible instead of
+silent.
+
 ## 日本語
 
 AIエージェントにSMS認証コードを渡すための、同意ファーストなOSS。

@@ -9,21 +9,27 @@ public final class RelayClient {
     public RelayClient(Store s) { store = s; }
     private String call(String method, String path, JSONObject body) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(store.relay() + path).openConnection();
-        c.setRequestMethod(method);
-        c.setConnectTimeout(8000); c.setReadTimeout(8000);
-        c.setRequestProperty("Authorization", "Bearer " + store.deviceToken());
-        if (body != null) {
-            c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json");
-            try (OutputStream os = c.getOutputStream()) {
-                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        try {
+            c.setRequestMethod(method);
+            c.setConnectTimeout(8000); c.setReadTimeout(8000);
+            c.setRequestProperty("Authorization", "Bearer " + store.deviceToken());
+            if (body != null) {
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream os = c.getOutputStream()) {
+                    os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                }
             }
+            int status = c.getResponseCode();
+            // Status only in the error: the response body is never copied
+            // into exceptions, logs, or the UI.
+            if (status >= 400) throw new IOException("relay " + status);
+            try (InputStream in = c.getInputStream()) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        } finally {
+            c.disconnect();
         }
-        int status = c.getResponseCode();
-        InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream();
-        String text = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        if (status >= 400) throw new IOException("relay " + status + " " + text);
-        return text;
     }
     public JSONArray pending() throws Exception {
         return new JSONObject(call("GET", "/v1/requests/pending", null)).getJSONArray("requests");

@@ -15,7 +15,7 @@ mkdir -p "$OUT/res" "$OUT/gen"
 aapt2 compile --dir app/src/main/res -o "$OUT/res/res.zip"
 aapt2 link -I "$SDK_JAR" --manifest "$OUT/AndroidManifest.xml" \
   --min-sdk-version 26 --target-sdk-version 36 \
-  --version-code 9 --version-name 0.1.8 --java "$OUT/gen" \
+  --version-code 10 --version-name 0.1.9 --java "$OUT/gen" \
   -o "$OUT/base.apk" "$OUT/res/res.zip"
 javac --release 17 -classpath "$SDK_JAR" -encoding UTF-8 -d "$OUT/classes" \
   $(find app/src/main/java -name '*.java') $(find "$OUT/gen" -name '*.java')
@@ -29,6 +29,6 @@ PY
 zipalign -f 4 "$OUT/unaligned.apk" "$OUT/aligned.apk"
 apksigner sign --ks "$KEYSTORE" --ks-key-alias otponly \
   --ks-pass "file:$PWD/../signing/password.txt" \
-  --out "$OUT/smsapprove-0.1.8.apk" "$OUT/aligned.apk"
-apksigner verify --print-certs "$OUT/smsapprove-0.1.8.apk" | head -3
-ls -l "$OUT/smsapprove-0.1.8.apk"
+  --out "$OUT/smsapprove-0.1.9.apk" "$OUT/aligned.apk"
+apksigner verify --print-certs "$OUT/smsapprove-0.1.9.apk" | head -3
+ls -l "$OUT/smsapprove-0.1.9.apk"

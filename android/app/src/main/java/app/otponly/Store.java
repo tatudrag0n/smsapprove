@@ -4,6 +4,9 @@ import android.content.*;
 import org.json.*;
 /** Config + short-lived extracted codes (15 min). Bodies are never stored. */
 public final class Store {
+    // Shared across instances: audit/codes are read-modify-write and are
+    // touched from the poll thread, receivers, and the activity alike.
+    private static final Object LOCK = new Object();
     private final SharedPreferences p;
     public Store(Context c) { p = c.getSharedPreferences("otponly", Context.MODE_PRIVATE); }
     public String relay() { return p.getString("relay", ""); }
@@ -19,7 +22,8 @@ public final class Store {
                 .putString("deviceToken", token.trim())
                 .putString("pairingKey", key.trim()).apply();
     }
-    public synchronized void addCode(String code, String sender) {
+    public void addCode(String code, String sender) {
+      synchronized (LOCK) {
         try {
             JSONArray a = codes();
             JSONObject o = new JSONObject();
@@ -28,8 +32,10 @@ public final class Store {
             while (a.length() > 5) a.remove(0);
             p.edit().putString("codes", a.toString()).apply();
         } catch (Exception ignored) {}
+      }
     }
-    public synchronized JSONArray codes() {
+    public JSONArray codes() {
+      synchronized (LOCK) {
         try {
             JSONArray a = new JSONArray(p.getString("codes", "[]"));
             JSONArray fresh = new JSONArray();
@@ -38,6 +44,7 @@ public final class Store {
                 if (a.getJSONObject(i).getLong("at") > cutoff) fresh.put(a.getJSONObject(i));
             return fresh;
         } catch (Exception e) { return new JSONArray(); }
+      }
     }
     /** Latest code whose sender contains hint (empty hint = any), or null. */
     public JSONObject find(String hint) {
@@ -60,11 +67,26 @@ public final class Store {
     public boolean seenRequest(String id) { return p.getBoolean("seen:" + id, false); }
     public void markSeen(String id) { p.edit().putBoolean("seen:" + id, true).apply(); }
     public void audit(String line) {
+      synchronized (LOCK) {
         String log = p.getString("audit", "");
         String[] lines = (line + "\n" + log).split("\n");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < Math.min(lines.length, 50); i++) sb.append(lines[i]).append("\n");
         p.edit().putString("audit", sb.toString()).apply();
+      }
     }
     public String auditLog() { return p.getString("audit", ""); }
+    // Connection diagnostics for the resident notification / MainActivity.
+    // Callers pass pre-sanitised error labels (HTTP status or exception
+    // class); never store tokens, keys, URLs, or response bodies here.
+    public void recordPollSuccess(long at) {
+        p.edit().putLong("lastPollSuccessAt", at).apply();
+    }
+    public void recordPollError(String safeError, long at) {
+        p.edit().putString("lastPollError", safeError)
+                .putLong("lastPollErrorAt", at).apply();
+    }
+    public long lastPollSuccessAt() { return p.getLong("lastPollSuccessAt", 0); }
+    public String lastPollError() { return p.getString("lastPollError", ""); }
+    public long lastPollErrorAt() { return p.getLong("lastPollErrorAt", 0); }
 }
