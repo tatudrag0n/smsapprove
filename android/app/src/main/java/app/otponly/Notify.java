@@ -7,11 +7,22 @@ import android.widget.RemoteViews;
 import android.graphics.drawable.Icon;
 public final class Notify {
     public static final String CHANNEL = "otponly";
+    /** Persistent status notification lives on its own low-importance
+     *  channel: it updates every minute with the last-check time, and on
+     *  the high-importance approval channel each update would alert. */
+    public static final String STATUS_CHANNEL = "otponly_status";
     public static void ensureChannel(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CHANNEL) == null)
             nm.createNotificationChannel(new NotificationChannel(
                 CHANNEL, "smsapprove approval", NotificationManager.IMPORTANCE_HIGH));
+        if (nm.getNotificationChannel(STATUS_CHANNEL) == null) {
+            NotificationChannel status = new NotificationChannel(
+                STATUS_CHANNEL, "smsapprove status", NotificationManager.IMPORTANCE_LOW);
+            status.setSound(null, null);
+            status.enableVibration(false);
+            nm.createNotificationChannel(status);
+        }
     }
     public static void approval(Context c, String requestId, String purpose, String hint, String sender) {
         ensureChannel(c);

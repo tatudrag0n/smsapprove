@@ -152,11 +152,13 @@ public class PollService extends Service {
     }
 
     private Notification notification(String title, String text) {
-        return new Notification.Builder(this, Notify.CHANNEL)
+        return new Notification.Builder(this, Notify.STATUS_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
             .build();
     }
 
