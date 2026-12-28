@@ -71,6 +71,16 @@ out of scope by design).
    `SMSAPPROVE_RELAY`, `SMSAPPROVE_AGENT_TOKEN`, `SMSAPPROVE_PAIRING_KEY`.
 5. Agent calls `sms_wait_for_code({purpose: "Hark login"})`; you tap Allow.
 
+## Let your AI agent set it up
+
+Copy-paste this prompt to your coding agent (Claude Code, Codex, etc.)
+and it should do the setup end to end, asking you only for the phone
+taps and logins only you can do:
+
+```text
+smsapprove（github.com/tatudrag0n/smsapprove）をセットアップして。READMEを読んで、リレーのデプロイからMCP登録、テスト要求で私がスマホで許可してコードが届く確認まで全部やって。私の操作が要るのはスマホのタップとログインだけに絞って。トークンとキーはチャットやログに出さないこと。自動承認はOFFのまま。課金が発生する操作はしないこと。
+```
+
 ## Android foreground service type
 
 The polling service runs as a `specialUse` foreground service (subtype
