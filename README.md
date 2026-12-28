@@ -62,8 +62,12 @@ out of scope by design).
 
 ## Quick start
 
-1. Deploy the relay: `cd relay && cp wrangler.example.toml wrangler.toml`,
-   set `AGENT_TOKEN` / `DEVICE_TOKEN` secrets, `wrangler deploy`.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/tatudrag0n/smsapprove/tree/main/relay)
+
+1. Deploy the relay with the button above (it prompts for the
+   `AGENT_TOKEN` / `DEVICE_TOKEN` secrets — generate long random values,
+   e.g. `openssl rand -hex 32`), or manually: `cd relay`,
+   set the same secrets with `wrangler secret put`, `wrangler deploy`.
 2. Generate a pairing key: `node -e "import('./src/crypto.mjs').then(m=>console.log(m.generatePairingKey()))"`
 3. Install the Android app, enter relay URL + device token + pairing key,
    grant SMS + notification permission.

@@ -1,0 +1,13 @@
+name = "smsapprove-relay"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+# Secrets (the deploy button prompts for these; see .dev.vars.example):
+#   wrangler secret put AGENT_TOKEN
+#   wrangler secret put DEVICE_TOKEN
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "RelayDO"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayDO"]

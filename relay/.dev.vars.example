@@ -1,0 +1,2 @@
+AGENT_TOKEN= # Long random token your MCP server uses to request codes (generate: openssl rand -hex 32)
+DEVICE_TOKEN= # Long random token your phone uses to poll and fulfill requests (generate: openssl rand -hex 32)
