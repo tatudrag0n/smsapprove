@@ -86,13 +86,18 @@ public final class Store {
         p.edit().putString("lastPollError", safeError)
                 .putLong("lastPollErrorAt", at).apply();
     }
-    // Auto-approve is opt-in and time-boxed: the switch sets an expiry
-    // (1h or 4h), never a permanent on. Default 0 = off.
+    // Auto-approve is opt-in: time-boxed (1h/4h) or unlimited until the
+    // user switches it off. Default off. Unlimited keeps the resident
+    // warning notification up the whole time it is active.
     public long autoApproveUntil() { return p.getLong("autoApproveUntil", 0); }
-    public void setAutoApproveUntil(long until) {
-        p.edit().putLong("autoApproveUntil", until).apply();
+    public boolean autoApproveUnlimited() { return p.getBoolean("autoApproveUnlimited", false); }
+    public void setAutoApprove(long until, boolean unlimited) {
+        p.edit().putLong("autoApproveUntil", until)
+                .putBoolean("autoApproveUnlimited", unlimited).apply();
     }
-    public boolean autoApproveActive(long now) { return autoApproveUntil() > now; }
+    public boolean autoApproveActive(long now) {
+        return autoApproveUnlimited() || autoApproveUntil() > now;
+    }
     public long lastPollSuccessAt() { return p.getLong("lastPollSuccessAt", 0); }
     public String lastPollError() { return p.getString("lastPollError", ""); }
     public long lastPollErrorAt() { return p.getLong("lastPollErrorAt", 0); }

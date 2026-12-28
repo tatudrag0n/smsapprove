@@ -63,16 +63,17 @@ public final class Notify {
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent openPi = PendingIntent.getActivity(c, 7919, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String untilText = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.JAPAN)
-            .format(new java.util.Date(until));
+        String untilText = until < 0 ? "手動でOFFにするまで"
+            : new java.text.SimpleDateFormat("HH:mm", java.util.Locale.JAPAN)
+                .format(new java.util.Date(until)) + "まで";
         Notification n = new Notification.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle("⚠ 自動承認しました")
             .setContentText(purpose + " / 送信元: " + sender
-                + "（自動承認は" + untilText + "まで有効。タップで設定を開く）")
+                + "（自動承認は" + untilText + "有効。タップで設定を開く）")
             .setStyle(new Notification.BigTextStyle().bigText(
                 "目的: " + purpose + "\n送信元: " + sender
-                + "\n自動承認は" + untilText + "まで有効です。心当たりがなければタップして今すぐOFFにしてください。"))
+                + "\n自動承認は" + untilText + "有効です。心当たりがなければタップして今すぐOFFにしてください。"))
             .setContentIntent(openPi)
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setVisibility(Notification.VISIBILITY_PUBLIC)

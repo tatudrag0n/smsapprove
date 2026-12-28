@@ -46,8 +46,9 @@ honest residual risk: once a code enters a hosted model's context, that
 provider may log it. **Do not use this for banking 2FA.**
 
 An opt-in **auto-approve switch** (default off) can waive the tap for
-1 or 4 hours at a time — never permanently. Enabling it requires a
-warning confirmation; while active, the resident notification and the
+1 hour, 4 hours, or without a time limit until switched off manually.
+Enabling it requires a warning confirmation (unlimited requires a
+second, stronger one); while active, the resident notification and the
 app screen show a prominent warning with the expiry, every
 auto-approval posts a loud notice with purpose/sender and an audit-log
 entry, and the financial-SMS block still applies. Leave it off unless

@@ -8,8 +8,8 @@ import java.util.Date;
 import java.util.Locale;
 import org.json.*;
 /** Polls the relay for disclosure requests; approval is a notification the
- *  human taps. Auto-approve exists only as an opt-in, time-boxed switch
- *  (1h/4h, default off) with a warning dialog on enable, a prominent
+ *  human taps. Auto-approve exists only as an opt-in switch
+ *  (1h/4h/unlimited, default off) with a warning dialog on enable, a prominent
  *  resident-notification warning while active, and a loud notice plus
  *  audit entry for every auto-approved request.
  *
@@ -120,10 +120,13 @@ public class PollService extends Service {
                     // notification refreshes at most once a minute while
                     // healthy and immediately on any state transition.
                     if (auto) {
-                        updateNotification("auto:" + store.autoApproveUntil() + ":" + (now / 60_000),
+                        boolean unlimited = store.autoApproveUnlimited();
+                        updateNotification("auto:" + (unlimited ? "unlimited" : store.autoApproveUntil())
+                                + ":" + (now / 60_000),
                             "⚠ smsapprove 自動承認ON",
-                            "要求を自動で許可します（" + hhmm(store.autoApproveUntil())
-                                + "まで・最終確認 " + hhmm(now) + "）");
+                            "要求を自動で許可します（"
+                                + (unlimited ? "制限なし・手動OFFまで" : hhmm(store.autoApproveUntil()) + "まで")
+                                + "・最終確認 " + hhmm(now) + "）");
                     } else {
                         updateNotification("ok:" + (now / 60_000),
                             "smsapprove 待機中",
@@ -146,7 +149,8 @@ public class PollService extends Service {
                             store.audit(now + " AUTO-ALLOW " + id.substring(0, 8)
                                 + " " + purpose.substring(0, Math.min(40, purpose.length())));
                             Notify.autoApproved(this, purpose,
-                                found.optString("sender"), store.autoApproveUntil());
+                                found.optString("sender"),
+                                store.autoApproveUnlimited() ? -1 : store.autoApproveUntil());
                             continue;
                         }
                         // Only bother the human when a matching code exists or
