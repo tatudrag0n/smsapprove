@@ -55,6 +55,32 @@ public final class Notify {
             .build();
         c.getSystemService(NotificationManager.class).notify(requestId.hashCode(), n);
     }
+    /** Loud notice after an auto-approval: the human did not tap, so this
+     *  is the moment they learn a code was handed over, and to whom. */
+    public static void autoApproved(Context c, String purpose, String sender, long until) {
+        ensureChannel(c);
+        Intent open = new Intent(c, MainActivity.class)
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent openPi = PendingIntent.getActivity(c, 7919, open,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String untilText = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.JAPAN)
+            .format(new java.util.Date(until));
+        Notification n = new Notification.Builder(c, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle("⚠ 自動承認しました")
+            .setContentText(purpose + " / 送信元: " + sender
+                + "（自動承認は" + untilText + "まで有効。タップで設定を開く）")
+            .setStyle(new Notification.BigTextStyle().bigText(
+                "目的: " + purpose + "\n送信元: " + sender
+                + "\n自動承認は" + untilText + "まで有効です。心当たりがなければタップして今すぐOFFにしてください。"))
+            .setContentIntent(openPi)
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .build();
+        c.getSystemService(NotificationManager.class)
+            .notify((int) (System.currentTimeMillis() & 0x3fffffff), n);
+    }
     public static void cancel(Context c, String requestId) {
         c.getSystemService(NotificationManager.class).cancel(requestId.hashCode());
     }

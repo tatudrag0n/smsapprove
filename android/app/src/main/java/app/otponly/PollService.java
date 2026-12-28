@@ -8,7 +8,10 @@ import java.util.Date;
 import java.util.Locale;
 import org.json.*;
 /** Polls the relay for disclosure requests; approval is a notification the
- *  human taps. There is deliberately no auto-approve path in v0.1.
+ *  human taps. Auto-approve exists only as an opt-in, time-boxed switch
+ *  (1h/4h, default off) with a warning dialog on enable, a prominent
+ *  resident-notification warning while active, and a loud notice plus
+ *  audit entry for every auto-approved request.
  *
  *  Foreground service type is specialUse, not dataSync: Android 15+ caps
  *  dataSync FGS at 6 hours per 24 hours in the background and forbids
@@ -32,6 +35,7 @@ public class PollService extends Service {
     private volatile boolean running;
     private int generation;
     private String notifiedState = "";
+    private boolean wasAuto;
 
     public static void kick(Context c) {
         try {
@@ -104,22 +108,54 @@ public class PollService extends Service {
                     long now = System.currentTimeMillis();
                     store.recordPollSuccess(now);
                     consecutiveFailures = 0;
+                    boolean auto = store.autoApproveActive(now);
+                    if (wasAuto && !auto) {
+                        // Expiry: requests seen while auto-approving must
+                        // surface as manual approval notifications again.
+                        store.clearSeen();
+                        store.audit(now + " AUTO-APPROVE-EXPIRED");
+                    }
+                    wasAuto = auto;
                     // Key includes the displayed minute, so the resident
                     // notification refreshes at most once a minute while
                     // healthy and immediately on any state transition.
-                    updateNotification("ok:" + (now / 60_000),
-                        "smsapprove 待機中",
-                        "エージェントの要求を待っています（最終確認 " + hhmm(now) + "）");
+                    if (auto) {
+                        updateNotification("auto:" + store.autoApproveUntil() + ":" + (now / 60_000),
+                            "⚠ smsapprove 自動承認ON",
+                            "要求を自動で許可します（" + hhmm(store.autoApproveUntil())
+                                + "まで・最終確認 " + hhmm(now) + "）");
+                    } else {
+                        updateNotification("ok:" + (now / 60_000),
+                            "smsapprove 待機中",
+                            "エージェントの要求を待っています（最終確認 " + hhmm(now) + "）");
+                    }
                     for (int i = 0; i < pending.length(); i++) {
                         JSONObject r = pending.getJSONObject(i);
                         String id = r.getString("id");
                         if (store.seenRequest(id)) continue;
                         JSONObject found = store.find(r.optString("sender_hint", ""));
-                        // Only bother the human when a matching code exists or
-                        // may still arrive: notify now, Allow re-checks.
-                        store.markSeen(id);
                         String purpose = r.optString("purpose", "verification code");
                         String hint = r.optString("sender_hint", "");
+                        if (auto && found != null) {
+                            store.markSeen(id);
+                            JSONObject plain = new JSONObject();
+                            plain.put("code", found.getString("code"));
+                            plain.put("sender", found.getString("sender"));
+                            plain.put("received_at", found.getLong("at"));
+                            relay.fulfill(id, Crypto.encrypt(store.pairingKey(), plain, id));
+                            store.audit(now + " AUTO-ALLOW " + id.substring(0, 8)
+                                + " " + purpose.substring(0, Math.min(40, purpose.length())));
+                            Notify.autoApproved(this, purpose,
+                                found.optString("sender"), store.autoApproveUntil());
+                            continue;
+                        }
+                        // Only bother the human when a matching code exists or
+                        // may still arrive: notify now, Allow re-checks.
+                        // While auto-approve is on but no code has arrived
+                        // yet, stay silent: SmsReceiver clears seen flags
+                        // when the SMS lands and the next poll auto-approves.
+                        store.markSeen(id);
+                        if (auto) continue;
                         String sender = found != null ? found.optString("sender") : "(到着待ち)";
                         Notify.approval(this, id, purpose, hint, sender);
                     }

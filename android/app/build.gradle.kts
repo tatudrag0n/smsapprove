@@ -6,8 +6,8 @@ android {
         applicationId = "app.otponly"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.1.10"
+        versionCode = 12
+        versionName = "0.1.11"
     }
     // Persistent signing key in ../signing (gitignored). Never use the
     // volatile ~/.android/debug.keystore: a changed key breaks upgrades.
